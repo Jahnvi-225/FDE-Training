@@ -29,6 +29,7 @@ async def root():
             "chat": "POST /chat",
             "chat_tools": "POST /chat/tools",
             "chat_stream": "POST /chat/stream",
+            "search": "GET /search?keyword=fantasy",
             "health": "GET /health",
             "docs": "GET /docs",
         },

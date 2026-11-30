@@ -93,6 +93,37 @@ async def test_chat_stream_endpoint_success(async_client):
             assert '{"done": true}' in body
 
 
+@pytest.mark.asyncio
+async def test_search_endpoint_success(async_client):
+    r = await async_client.get("/search", params={"keyword": "fantasy"})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["keyword"] == "fantasy"
+    assert data["total_results"] >= 1
+    assert len(data["results"]) == data["total_results"]
+
+
+@pytest.mark.asyncio
+async def test_search_endpoint_no_matches(async_client):
+    r = await async_client.get("/search", params={"keyword": "xyznonexistent123"})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["total_results"] == 0
+    assert data["results"] == []
+
+
+@pytest.mark.asyncio
+async def test_search_endpoint_blank_keyword_returns_400(async_client):
+    r = await async_client.get("/search", params={"keyword": "   "})
+    assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_search_endpoint_missing_keyword_returns_422(async_client):
+    r = await async_client.get("/search")
+    assert r.status_code == 422
+
+
 # ==============================================================================
 # GLOBAL EXCEPTION HANDLER TESTS
 # ==============================================================================
