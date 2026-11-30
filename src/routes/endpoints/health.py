@@ -27,6 +27,8 @@ async def root():
         "message": "FDE Training Multi-Provider LLM API is operational.",
         "endpoints": {
             "chat": "POST /chat",
+            "chat_tools": "POST /chat/tools",
+            "chat_stream": "POST /chat/stream",
             "health": "GET /health",
             "docs": "GET /docs",
         },

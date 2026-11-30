@@ -7,6 +7,18 @@ from datetime import datetime, timezone
 def test_valid_chat_request():
     req = ChatRequest(message="What is Python?")
     assert req.message == "What is Python?"
+    assert req.system_prompt is None
+
+
+@pytest.mark.parametrize("version", ["book_v1", "book_v2", "book_v3", "structured_v1"])
+def test_chat_request_valid_prompt_versions(version):
+    req = ChatRequest(message="Recommend a book", system_prompt=version)
+    assert req.system_prompt == version
+
+
+def test_chat_request_invalid_prompt_version():
+    with pytest.raises(ValidationError):
+        ChatRequest(message="Test", system_prompt="nonexistent_v99")
 
 
 def test_chat_request_requires_message():

@@ -40,6 +40,59 @@ async def test_chat_endpoint_success(async_client):
         assert data["usage"]["total_tokens"] == 40
 
 
+@pytest.mark.asyncio
+async def test_chat_endpoint_with_system_prompt_version(async_client):
+    with patch.object(
+        LLMService, "_call_groq", new=AsyncMock(return_value=('{"category": "book_recommendations"}', 25, 30))
+    ) as mock_groq:
+        payload = {"message": "Recommend fantasy books", "system_prompt": "structured_v1"}
+        r = await async_client.post("/chat", json=payload)
+        assert r.status_code == 200
+        assert mock_groq.await_args.args[2] is not None
+
+
+@pytest.mark.asyncio
+async def test_chat_endpoint_invalid_system_prompt_version(async_client):
+    payload = {"message": "Hi", "system_prompt": "invalid_version"}
+    r = await async_client.post("/chat", json=payload)
+    assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_chat_tools_endpoint_success(async_client):
+    with patch.object(
+        LLMService,
+        "_call_groq_with_tools",
+        new=AsyncMock(return_value=("BOOK1001 is Atomic Habits (Available).", 50, 25, ["lookup_book"])),
+    ):
+        payload = {"message": "Check availability for BOOK1001"}
+        r = await async_client.post("/chat/tools", json=payload)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["response"] == "BOOK1001 is Atomic Habits (Available)."
+        assert data["tools_used"] == ["lookup_book"]
+        assert data["model_used"] == "openai/gpt-oss-120b"
+        assert data["provider"] == "Groq"
+        assert data["usage"]["total_tokens"] == 75
+
+
+@pytest.mark.asyncio
+async def test_chat_stream_endpoint_success(async_client):
+    async def fake_stream_gen(message: str, system_prompt=None):
+        yield 'data: {"token": "Hi"}\n\n'
+        yield 'data: {"token": " there"}\n\n'
+        yield 'data: {"done": true}\n\n'
+
+    with patch.object(LLMService, "stream_generate", side_effect=fake_stream_gen):
+        async with async_client.stream("POST", "/chat/stream", json={"message": "Hello"}) as r:
+            assert r.status_code == 200
+            assert r.headers["content-type"].startswith("text/event-stream")
+            body = (await r.aread()).decode("utf-8")
+            assert '{"token": "Hi"}' in body
+            assert '{"token": " there"}' in body
+            assert '{"done": true}' in body
+
+
 # ==============================================================================
 # GLOBAL EXCEPTION HANDLER TESTS
 # ==============================================================================
