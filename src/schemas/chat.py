@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field
 
@@ -41,10 +40,3 @@ class ChatResponse(BaseModel):
     provider: str = Field(..., description="Provider that serviced the request (OpenAI, Anthropic, or Groq)")
     usage: TokenUsage = Field(..., description="Token breakdown for the request")
     latency_seconds: float = Field(..., description="Duration of the LLM call in seconds")
-
-
-class ErrorResponse(BaseModel):
-    error: str = Field(..., description="Summary error message")
-    error_type: str = Field(..., description="Error classification tag")
-    status_code: int = Field(..., description="HTTP status code")
-    timestamp: datetime = Field(..., description="UTC timestamp of the error")

@@ -1,4 +1,4 @@
-from app.main import app, start
+from src.main import app, start
 
 
 def main() -> None:

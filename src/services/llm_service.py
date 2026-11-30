@@ -7,22 +7,22 @@ import anthropic
 import groq
 import openai
 
-from app.config import (
+from src.core.config import (
     ANTHROPIC_API_KEY,
     GROQ_API_KEY,
     HARDCODED_MODEL,
     OPENAI_API_KEY,
     REQUEST_TIMEOUT_SECONDS,
 )
-from app.exceptions import (
+from src.core.exceptions import (
     AuthenticationException,
     LLMTimeoutException,
     ProviderAPIException,
     UnsupportedModelException,
 )
-from app.schemas import ChatResponse, TokenUsage
+from src.schemas.chat import ChatResponse, TokenUsage
 
-logger = logging.getLogger("app.llm")
+logger = logging.getLogger("src.llm")
 
 
 class LLMService:
@@ -173,7 +173,6 @@ class LLMService:
         kwargs = {
             "model": model,
             "max_tokens": max_tokens,
-            "temperature": temperature,
             "messages": [{"role": "user", "content": message}],
         }
         if system_prompt:

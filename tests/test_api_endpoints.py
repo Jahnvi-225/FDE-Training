@@ -1,11 +1,11 @@
 import pytest
 from unittest.mock import patch, AsyncMock
-from app.exceptions import (
+from src.core.exceptions import (
     LLMTimeoutException,
     AuthenticationException,
     ProviderAPIException,
 )
-from app.services.llm_service import LLMService
+from src.services.llm_service import LLMService
 
 
 @pytest.mark.asyncio

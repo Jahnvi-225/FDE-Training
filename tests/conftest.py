@@ -1,6 +1,6 @@
 import pytest_asyncio
 import httpx
-from app.main import app
+from src.main import app
 
 
 @pytest_asyncio.fixture

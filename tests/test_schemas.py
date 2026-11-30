@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from app.schemas import ChatRequest, TokenUsage, ChatResponse, ErrorResponse
+from src.schemas import ChatRequest, TokenUsage, ChatResponse, ErrorResponse
 from datetime import datetime, timezone
 
 

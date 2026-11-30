@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch, AsyncMock
-from app.services.llm_service import LLMService
-from app.exceptions import (
+from src.services.llm_service import LLMService
+from src.core.exceptions import (
     UnsupportedModelException,
     LLMTimeoutException,
 )

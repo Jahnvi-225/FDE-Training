@@ -42,15 +42,24 @@ FDE-Training/
 ├── logs/
 │   └── app.log              # Persistent log file capturing all events
 ├── tests/                   # Automated pytest suite
-└── app/
+└── src/
     ├── __init__.py          # Package entrypoint (uv run fde-training)
-    ├── config.py            # Central HARDCODED_MODEL, timeout, and API key settings
-    ├── exceptions.py        # Custom domain exceptions
-    ├── schemas.py           # Pydantic request/response models
-    ├── main.py              # FastAPI application & global error handlers
-    └── services/
-        ├── __init__.py
-        └── llm_service.py   # Provider routing, execution, and metric logging
+    ├── main.py              # FastAPI app entrypoint & startup
+    ├── core/
+    │   ├── config.py        # Central HARDCODED_MODEL, timeout, and API key settings
+    │   ├── exceptions.py    # Custom domain exceptions & global error handlers
+    │   └── logging.py       # Logging setup (console + logs/app.log)
+    ├── schemas/
+    │   ├── chat.py          # ChatRequest, TokenUsage, ChatResponse
+    │   ├── health.py        # HealthResponse
+    │   └── error.py         # ErrorResponse
+    ├── services/
+    │   └── llm_service.py   # Provider routing, execution, and metric logging
+    ├── endpoints/
+    │   ├── chat.py          # POST /chat endpoint
+    │   └── health.py        # GET /health and GET / endpoints
+    └── routes/
+        └── index.py         # Main routes index aggregating all endpoints
 ```
 
 ---
@@ -79,7 +88,7 @@ REQUEST_TIMEOUT_SECONDS=30.0
 
 ### 3. Start the Server
 ```powershell
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn src.main:app --reload --port 8000
 ```
 Or using the registered CLI shortcut:
 ```powershell
@@ -95,7 +104,7 @@ uv run pytest -v
 
 ## Configuration & Hardcoded Models
 
-In **`app/config.py`**, you can change the target model:
+In **`src/core/config.py`**, you can change the target model:
 
 ```python
 HARDCODED_MODEL: str = os.getenv("DEFAULT_MODEL", "gpt-6-luna")

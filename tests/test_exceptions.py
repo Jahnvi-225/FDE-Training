@@ -1,4 +1,4 @@
-from app.exceptions import (
+from src.core.exceptions import (
     LLMServiceException,
     LLMTimeoutException,
     AuthenticationException,
