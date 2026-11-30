@@ -55,11 +55,11 @@ FDE-Training/
     │   └── error.py         # ErrorResponse
     ├── services/
     │   └── llm_service.py   # Provider routing, execution, and metric logging
-    ├── endpoints/
-    │   ├── chat.py          # POST /chat endpoint
-    │   └── health.py        # GET /health and GET / endpoints
     └── routes/
-        └── index.py         # Main routes index aggregating all endpoints
+        ├── index.py         # Main routes index aggregating all endpoints
+        └── endpoints/
+            ├── chat.py      # POST /chat endpoint
+            └── health.py    # GET /health and GET / endpoints
 ```
 
 ---

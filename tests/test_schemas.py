@@ -4,26 +4,14 @@ from src.schemas import ChatRequest, TokenUsage, ChatResponse, ErrorResponse
 from datetime import datetime, timezone
 
 
-def test_valid_chat_request_defaults():
+def test_valid_chat_request():
     req = ChatRequest(message="What is Python?")
     assert req.message == "What is Python?"
-    assert req.model is None
-    assert req.max_tokens == 1024
-    assert req.temperature == 0.7
 
 
-def test_chat_request_validation_limits():
+def test_chat_request_requires_message():
     with pytest.raises(ValidationError):
-        ChatRequest(message="Test", max_tokens=0)
-
-    with pytest.raises(ValidationError):
-        ChatRequest(message="Test", max_tokens=10000)
-
-    with pytest.raises(ValidationError):
-        ChatRequest(message="Test", temperature=-0.1)
-
-    with pytest.raises(ValidationError):
-        ChatRequest(message="Test", temperature=2.5)
+        ChatRequest()
 
 
 def test_token_usage_schema():
@@ -36,13 +24,13 @@ def test_token_usage_schema():
 def test_chat_response_schema():
     resp = ChatResponse(
         response="Hello world",
-        model_used="gpt-6-luna",
-        provider="Openai",
+        model_used="openai/gpt-oss-120b",
+        provider="Groq",
         usage=TokenUsage(prompt_tokens=5, completion_tokens=5, total_tokens=10),
-        latency_seconds=1.23,
+        latency_seconds=0.35,
     )
     assert resp.response == "Hello world"
-    assert resp.latency_seconds == 1.23
+    assert resp.latency_seconds == 0.35
 
 
 def test_error_response_schema():

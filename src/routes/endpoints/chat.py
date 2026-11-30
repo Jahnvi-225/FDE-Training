@@ -11,10 +11,9 @@ router = APIRouter(tags=["Chat"])
     "/chat",
     response_model=ChatResponse,
     status_code=status.HTTP_200_OK,
-    summary="Multi-provider LLM chat completion",
-    description="Dispatches prompt to the configured LLM (OpenAI, Anthropic, or Groq) with timeouts and logging.",
+    summary="Groq LLM chat completion",
+    description="Dispatches prompt to Groq (`openai/gpt-oss-120b`) with hardcoded max_tokens=1024, timeouts, and logging.",
     responses={
-        400: {"model": ErrorResponse, "description": "Unsupported model"},
         401: {"model": ErrorResponse, "description": "Authentication / missing API key"},
         429: {"model": ErrorResponse, "description": "Provider rate limit"},
         502: {"model": ErrorResponse, "description": "Downstream provider API error"},
@@ -22,10 +21,4 @@ router = APIRouter(tags=["Chat"])
     },
 )
 async def chat(request: ChatRequest) -> ChatResponse:
-    return await LLMService.generate(
-        message=request.message,
-        model=request.model,
-        system_prompt=request.system_prompt,
-        max_tokens=request.max_tokens or 1024,
-        temperature=request.temperature if request.temperature is not None else 0.7,
-    )
+    return await LLMService.generate(message=request.message)

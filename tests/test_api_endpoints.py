@@ -28,31 +28,21 @@ async def test_root_endpoint(async_client):
 @pytest.mark.asyncio
 async def test_chat_endpoint_success(async_client):
     with patch.object(
-        LLMService, "_call_openai", new=AsyncMock(return_value=("API endpoint working", 15, 25))
+        LLMService, "_call_groq", new=AsyncMock(return_value=("API endpoint working", 15, 25))
     ):
-        payload = {"message": "Hello test", "model": "gpt-4o-mini"}
+        payload = {"message": "Hello test"}
         r = await async_client.post("/chat", json=payload)
         assert r.status_code == 200
         data = r.json()
         assert data["response"] == "API endpoint working"
-        assert data["model_used"] == "gpt-4o-mini"
-        assert data["provider"] == "Openai"
+        assert data["model_used"] == "openai/gpt-oss-120b"
+        assert data["provider"] == "Groq"
         assert data["usage"]["total_tokens"] == 40
 
 
 # ==============================================================================
 # GLOBAL EXCEPTION HANDLER TESTS
 # ==============================================================================
-
-@pytest.mark.asyncio
-async def test_global_error_unsupported_model(async_client):
-    r = await async_client.post("/chat", json={"message": "Hi", "model": "invalid-model-prefix"})
-    assert r.status_code == 400
-    data = r.json()
-    assert data["status_code"] == 400
-    assert data["error_type"] == "unsupported_model"
-    assert "Unsupported or unrecognized model" in data["error"]
-
 
 @pytest.mark.asyncio
 async def test_global_error_llm_timeout(async_client):
@@ -83,14 +73,14 @@ async def test_global_error_authentication(async_client):
 @pytest.mark.asyncio
 async def test_global_error_provider_api(async_client):
     with patch.object(
-        LLMService, "generate", side_effect=ProviderAPIException("Anthropic", "Capacity overloaded", 529)
+        LLMService, "generate", side_effect=ProviderAPIException("Groq", "Rate limit reached", 429)
     ):
         r = await async_client.post("/chat", json={"message": "Hi"})
-        assert r.status_code == 529
+        assert r.status_code == 429
         data = r.json()
-        assert data["status_code"] == 529
+        assert data["status_code"] == 429
         assert data["error_type"] == "provider_api_error"
-        assert "Capacity overloaded" in data["error"]
+        assert "Rate limit reached" in data["error"]
 
 
 @pytest.mark.asyncio
