@@ -1,5 +1,15 @@
+import asyncio
+import sys
 from fastapi import FastAPI
 import uvicorn
+
+import helpers.date_helper
+import helpers.file_helper
+import helpers.string_helper
+import helpers.validation_helper
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import setup_logging

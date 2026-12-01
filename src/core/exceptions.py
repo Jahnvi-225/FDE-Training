@@ -54,6 +54,20 @@ class ProviderAPIException(LLMServiceException):
         )
 
 
+class DatabaseNotConfiguredException(LLMServiceException):
+    """Raised when DATABASE_URL is missing."""
+
+    def __init__(self, message: str = "DATABASE_URL is not configured."):
+        super().__init__(message, status_code=503, error_type="database_not_configured")
+
+
+class DocumentStoreException(LLMServiceException):
+    """Raised when a Neon / pgvector database operation fails."""
+
+    def __init__(self, message: str = "Document store operation failed."):
+        super().__init__(message, status_code=502, error_type="document_store_error")
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global exception handlers on the FastAPI application."""
 
