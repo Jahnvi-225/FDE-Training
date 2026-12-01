@@ -3,13 +3,12 @@ from fastapi import APIRouter
 
 from src.schemas.health import HealthResponse
 
-router = APIRouter()
+router = APIRouter(tags=["System"])
 
 
 @router.get(
     "/health",
     response_model=HealthResponse,
-    tags=["System"],
     summary="Health check endpoint",
 )
 async def health_check() -> HealthResponse:
@@ -21,7 +20,7 @@ async def health_check() -> HealthResponse:
     )
 
 
-@router.get("/", tags=["General"])
+@router.get("/", summary="Root endpoint")
 async def root():
     return {
         "message": "FDE Training Multi-Provider LLM API is operational.",
@@ -30,6 +29,7 @@ async def root():
             "chat_tools": "POST /chat/tools",
             "chat_stream": "POST /chat/stream",
             "search": "GET /search?keyword=fantasy",
+            "semantic_search": "POST /search/semantic",
             "health": "GET /health",
             "docs": "GET /docs",
         },

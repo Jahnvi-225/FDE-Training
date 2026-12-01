@@ -124,6 +124,41 @@ async def test_search_endpoint_missing_keyword_returns_422(async_client):
     assert r.status_code == 422
 
 
+@pytest.mark.asyncio
+async def test_semantic_search_endpoint_success(async_client):
+    from src.routes.endpoints.search import document_service
+    from src.services.document_service import SemanticSearchHit
+
+    fake_hits = [
+        SemanticSearchHit(
+            id=1,
+            content="Can you recommend a fantasy book with dragons?",
+            metadata={"category": "book_recommendations", "source": "web"},
+            created_at=None,
+            distance=0.11,
+            similarity=0.89,
+        )
+    ]
+
+    with patch.object(document_service, "semantic_search", new=AsyncMock(return_value=fake_hits)):
+        r = await async_client.post(
+            "/search/semantic",
+            json={"query": "dragons and magic", "limit": 5},
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["query"] == "dragons and magic"
+        assert data["total_results"] == 1
+        assert data["results"][0]["similarity"] == 0.89
+        assert data["results"][0]["id"] == 1
+
+
+@pytest.mark.asyncio
+async def test_semantic_search_endpoint_invalid_limit_returns_422(async_client):
+    r = await async_client.post("/search/semantic", json={"query": "dragons", "limit": 0})
+    assert r.status_code == 422
+
+
 # ==============================================================================
 # GLOBAL EXCEPTION HANDLER TESTS
 # ==============================================================================
