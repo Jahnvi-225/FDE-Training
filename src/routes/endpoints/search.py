@@ -18,19 +18,28 @@ document_service = DocumentService()
     "/search",
     response_model=KeywordSearchResponse,
     status_code=status.HTTP_200_OK,
-    summary="Keyword search in sample documents",
-    description="Searches `SAMPLE_DOCUMENTS` (content and metadata) using a case-insensitive `keyword` query parameter.",
+    summary="Full-text keyword search using PostgreSQL tsquery",
+    description=(
+        "Searches `documents` in Neon PostgreSQL using `plainto_tsquery('english', keyword)` and `ts_rank`. "
+        "Supports whole-sentence queries for direct comparison with `/search/semantic`."
+    ),
 )
 async def search_documents(
     keyword: str = Query(
         ...,
         min_length=1,
-        description="Keyword to search for in sample documents.",
-        examples=["fantasy"],
+        description="Keyword or full sentence to search using PostgreSQL tsquery.",
+        examples=["I want a fantasy adventure with dragons and magic"],
+    ),
+    limit: int = Query(
+        default=5,
+        ge=1,
+        le=100,
+        description="Maximum number of results to return.",
     ),
 ) -> KeywordSearchResponse:
     try:
-        return SearchService.search_by_keyword(keyword)
+        return await SearchService.search_by_keyword(keyword, limit=limit)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

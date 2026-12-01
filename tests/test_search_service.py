@@ -1,33 +1,59 @@
+from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
+
+from src.core.exceptions import DatabaseNotConfiguredException
 from src.services.search_service import SearchService
 
 
-def test_search_by_keyword_matches_content():
-    res = SearchService.search_by_keyword("fantasy")
-    assert res.keyword == "fantasy"
-    assert res.total_results >= 1
-    assert any("fantasy" in doc.content.lower() for doc in res.results)
+@pytest.mark.asyncio
+async def test_search_by_keyword_missing_database_url():
+    with patch("src.services.search_service.DATABASE_URL", ""):
+        with pytest.raises(DatabaseNotConfiguredException):
+            await SearchService.search_by_keyword("fantasy")
 
 
-def test_search_by_keyword_case_insensitive_and_trimmed():
-    res = SearchService.search_by_keyword("  PYTHON  ")
-    assert res.keyword == "PYTHON"
-    assert res.total_results >= 1
-    assert any("python" in doc.content.lower() for doc in res.results)
-
-
-def test_search_by_keyword_matches_metadata():
-    res = SearchService.search_by_keyword("book_recommendations")
-    assert res.total_results >= 1
-    assert all(doc.metadata.get("category") == "book_recommendations" for doc in res.results)
-
-
-def test_search_by_keyword_no_matches():
-    res = SearchService.search_by_keyword("xyznonexistent123")
-    assert res.total_results == 0
-    assert res.results == []
-
-
-def test_search_by_keyword_blank_raises():
+@pytest.mark.asyncio
+async def test_search_by_keyword_blank_raises():
     with pytest.raises(ValueError):
-        SearchService.search_by_keyword("   ")
+        await SearchService.search_by_keyword("   ")
+
+
+@pytest.mark.asyncio
+async def test_search_by_keyword_invalid_limit_raises():
+    with pytest.raises(ValueError):
+        await SearchService.search_by_keyword("fantasy", limit=0)
+
+
+@pytest.mark.asyncio
+async def test_search_by_keyword_tsquery_mocked():
+    fake_row = {
+        "id": 1,
+        "content": "Can you recommend a fantasy book with magical worlds, dragons, and an exciting adventure?",
+        "metadata": {"category": "book_recommendations", "source": "web"},
+        "rank": 0.2431,
+    }
+
+    fake_cursor = AsyncMock()
+    fake_cursor.execute = AsyncMock()
+    fake_cursor.fetchall = AsyncMock(return_value=[fake_row])
+    fake_cursor.__aenter__ = AsyncMock(return_value=fake_cursor)
+    fake_cursor.__aexit__ = AsyncMock(return_value=False)
+
+    fake_conn = MagicMock()
+    fake_conn.cursor = MagicMock(return_value=fake_cursor)
+
+    class _FakeConnect:
+        async def __aenter__(self):
+            return fake_conn
+
+        async def __aexit__(self, *args):
+            return False
+
+    with patch.object(SearchService, "_connect", return_value=_FakeConnect()):
+        res = await SearchService.search_by_keyword("I want a fantasy adventure with dragons")
+
+    assert res.keyword == "I want a fantasy adventure with dragons"
+    assert res.total_results == 1
+    assert res.results[0].id == 1
+    assert res.results[0].rank == 0.2431
+    assert "fantasy" in res.results[0].content.lower()

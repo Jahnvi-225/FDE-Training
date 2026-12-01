@@ -90,6 +90,7 @@ class DocumentService:
         metadata: dict[str, Any] | None = None,
     ) -> int:
         """Embed and persist a document into Neon, returning its row ID."""
+        content = content.replace("\x00", "")
         if not content or not content.strip():
             raise ValueError("Document content must not be empty.")
 

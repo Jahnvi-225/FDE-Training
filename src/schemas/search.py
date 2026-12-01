@@ -4,8 +4,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class DocumentItem(BaseModel):
+    id: int | None = Field(default=None, description="Database document ID")
     content: str = Field(..., description="Document text content")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Document metadata")
+    rank: float | None = Field(default=None, description="PostgreSQL ts_rank relevance score")
 
 
 class KeywordSearchResponse(BaseModel):

@@ -95,21 +95,42 @@ async def test_chat_stream_endpoint_success(async_client):
 
 @pytest.mark.asyncio
 async def test_search_endpoint_success(async_client):
-    r = await async_client.get("/search", params={"keyword": "fantasy"})
-    assert r.status_code == 200
-    data = r.json()
-    assert data["keyword"] == "fantasy"
-    assert data["total_results"] >= 1
-    assert len(data["results"]) == data["total_results"]
+    from src.schemas.search import DocumentItem, KeywordSearchResponse
+    from src.services.search_service import SearchService
+
+    fake_resp = KeywordSearchResponse(
+        keyword="I want a fantasy adventure with dragons",
+        total_results=1,
+        results=[
+            DocumentItem(
+                id=1,
+                content="Can you recommend a fantasy book with magical worlds, dragons, and an exciting adventure?",
+                metadata={"category": "book_recommendations", "source": "web"},
+                rank=0.2431,
+            )
+        ],
+    )
+    with patch.object(SearchService, "search_by_keyword", new=AsyncMock(return_value=fake_resp)):
+        r = await async_client.get("/search", params={"keyword": "I want a fantasy adventure with dragons"})
+        assert r.status_code == 200
+        data = r.json()
+        assert data["keyword"] == "I want a fantasy adventure with dragons"
+        assert data["total_results"] == 1
+        assert data["results"][0]["rank"] == 0.2431
 
 
 @pytest.mark.asyncio
 async def test_search_endpoint_no_matches(async_client):
-    r = await async_client.get("/search", params={"keyword": "xyznonexistent123"})
-    assert r.status_code == 200
-    data = r.json()
-    assert data["total_results"] == 0
-    assert data["results"] == []
+    from src.schemas.search import KeywordSearchResponse
+    from src.services.search_service import SearchService
+
+    fake_resp = KeywordSearchResponse(keyword="xyznonexistent123", total_results=0, results=[])
+    with patch.object(SearchService, "search_by_keyword", new=AsyncMock(return_value=fake_resp)):
+        r = await async_client.get("/search", params={"keyword": "xyznonexistent123"})
+        assert r.status_code == 200
+        data = r.json()
+        assert data["total_results"] == 0
+        assert data["results"] == []
 
 
 @pytest.mark.asyncio
