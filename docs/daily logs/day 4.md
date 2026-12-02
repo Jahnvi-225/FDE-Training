@@ -47,11 +47,33 @@ Day 4 focused on upgrading keyword search to **PostgreSQL `tsquery`** for fair w
 
 ---
 
-### 5. Unit Tests (`59 Passed`)
-- Added [`tests/test_chunking_service.py`](../../tests/test_chunking_service.py) and updated [`tests/test_search_service.py`](../../tests/test_search_service.py) and [`tests/test_api_endpoints.py`](../../tests/test_api_endpoints.py).
+### 5. Embedded Policy PDFs (`300, 50`) & Built `IngestionService`
+- Embedded all 3 `Policy/` PDFs (`Appraisal.pdf` 5 chunks, `leave_of_absence.pdf` 23 chunks, `work_from_home.pdf` 5 chunks = **33 chunks** total) into Neon `documents` with `chunk_size=300`, `chunk_overlap=50`.
+- **[`src/services/ingestion_service.py`](../../src/services/ingestion_service.py):** Added `IngestionService` (`ingest_text`, `ingest_documents`) to chunk, embed, and persist documents into Neon.
+
+---
+
+### 6. Built `POST /rag/answer` Endpoint
+- **[`src/schemas/rag.py`](../../src/schemas/rag.py)** & **[`src/routes/endpoints/rag.py`](../../src/routes/endpoints/rag.py):** Added `RagRequest`, `RagCitation` (with `source_label`), `RagResponse`, and `POST /rag/answer`.
+- **[`src/services/rag_service.py`](../../src/services/rag_service.py):**
+  - **Hybrid Search:** Runs Neon `pgvector` semantic search + PostgreSQL `tsquery` keyword search in parallel.
+  - **Deduplication & RRF Reranking:** Merges results by document `id` and reranks via Reciprocal Rank Fusion.
+  - **PII Masking & Prompt Injection Guard:** Redacts emails, phones, SSNs, and cards; blocks direct injection (`HTTP 400`) and instructs the LLM to ignore instructions inside retrieved chunks.
+  - **Grounded Prompt & Filtered Citations:** Returns `"I don't know based on the provided documents."` when context is missing, and filters `citations` to only the `[Source N]` tags actually cited by the LLM.
+
+---
+
+### 7. RAG Evaluation & Table Separation (`book_documents` vs `documents`)
+- **[`scripts/evaluate_rag_and_search.py`](../../scripts/evaluate_rag_and_search.py) → [`docs/rag_evaluation_report.md`](../rag_evaluation_report.md):** Evaluated 10 queries (in-domain, IDK, PII, injection); Semantic & RAG achieved **1.000 Precision@3** and **1.000 Recall@3**.
+- **[`migrations/002_create_book_documents.sql`](../../migrations/002_create_book_documents.sql):** Created `book_documents` and seeded all **30/30** `SAMPLE_DOCUMENTS` so `GET /search` & `POST /search/semantic` query `book_documents`, while `POST /rag/answer` queries `documents` (`Policy/` chunks).
+
+---
+
+### 8. Unit Tests (`70 Passed`)
+- Added [`tests/test_chunking_service.py`](../../tests/test_chunking_service.py), [`tests/test_ingestion_service.py`](../../tests/test_ingestion_service.py), and [`tests/test_rag_service.py`](../../tests/test_rag_service.py), and updated [`tests/test_search_service.py`](../../tests/test_search_service.py) and [`tests/test_api_endpoints.py`](../../tests/test_api_endpoints.py).
 
 ```text
-============================= 59 passed in 0.96s ==============================
+============================= 70 passed in 0.78s ==============================
 ```
 
 ---

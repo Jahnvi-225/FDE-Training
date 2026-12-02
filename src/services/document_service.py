@@ -20,23 +20,13 @@ logger = logging.getLogger("src.documents")
 
 MAX_SEARCH_LIMIT = 100
 CONNECT_TIMEOUT_SECONDS = 10
+ALLOWED_TABLES = {"documents", "book_documents"}
 
-_INSERT_SQL = """
-    INSERT INTO documents (content, embedding, metadata)
-    VALUES (%(content)s, %(embedding)s, %(metadata)s)
-    RETURNING id
-"""
 
-_SEARCH_SQL = """
-    SELECT
-        id,
-        content,
-        metadata,
-        created_at,
-        embedding <=> %(query_embedding)s AS distance,
-        1 - (embedding <=> %(query_embedding)s) AS similarity
-    FROM documents
-"""
+def _validate_table(table_name: str) -> str:
+    if table_name not in ALLOWED_TABLES:
+        raise ValueError(f"Invalid table name: {table_name}")
+    return table_name
 
 
 @dataclass(frozen=True)
@@ -88,8 +78,10 @@ class DocumentService:
         self,
         content: str,
         metadata: dict[str, Any] | None = None,
+        table_name: str = "documents",
     ) -> int:
         """Embed and persist a document into Neon, returning its row ID."""
+        table = _validate_table(table_name)
         content = content.replace("\x00", "")
         if not content or not content.strip():
             raise ValueError("Document content must not be empty.")
@@ -97,12 +89,17 @@ class DocumentService:
         doc_metadata = dict(metadata or {})
         embedding = await self.embedding_service.embed_document(content)
         vector = Vector(embedding)
+        insert_sql = f"""
+            INSERT INTO {table} (content, embedding, metadata)
+            VALUES (%(content)s, %(embedding)s, %(metadata)s)
+            RETURNING id
+        """
 
         start = time.perf_counter()
         try:
             async with self._connect() as conn, conn.cursor() as cur:
                 await cur.execute(
-                    _INSERT_SQL,
+                    insert_sql,
                     {
                         "content": content,
                         "embedding": vector,
@@ -131,8 +128,10 @@ class DocumentService:
         query: str,
         limit: int = 5,
         metadata_filters: dict[str, Any] | None = None,
+        table_name: str = "documents",
     ) -> list[SemanticSearchHit]:
         """Return documents ordered by pgvector cosine similarity (closest first)."""
+        table = _validate_table(table_name)
         if not query or not query.strip():
             raise ValueError("Search query must not be empty.")
         if limit <= 0 or limit > MAX_SEARCH_LIMIT:
@@ -142,7 +141,16 @@ class DocumentService:
         vector = Vector(embedding)
 
         params: dict[str, Any] = {"query_embedding": vector, "limit": limit}
-        sql = _SEARCH_SQL
+        sql = f"""
+            SELECT
+                id,
+                content,
+                metadata,
+                created_at,
+                embedding <=> %(query_embedding)s AS distance,
+                1 - (embedding <=> %(query_embedding)s) AS similarity
+            FROM {table}
+        """
         if metadata_filters:
             sql += " WHERE metadata @> %(filters)s"
             params["filters"] = Jsonb(dict(metadata_filters))

@@ -15,22 +15,7 @@ logger = logging.getLogger("src.search")
 
 CONNECT_TIMEOUT_SECONDS = 10
 MAX_SEARCH_LIMIT = 100
-
-_TSQUERY_SEARCH_SQL = """
-    SELECT
-        id,
-        content,
-        metadata,
-        ts_rank(
-            to_tsvector('english', content || ' ' || COALESCE(metadata::text, '')),
-            plainto_tsquery('english', %(query)s)
-        ) AS rank
-    FROM documents
-    WHERE to_tsvector('english', content || ' ' || COALESCE(metadata::text, ''))
-          @@ plainto_tsquery('english', %(query)s)
-    ORDER BY rank DESC
-    LIMIT %(limit)s
-"""
+ALLOWED_TABLES = {"documents", "book_documents"}
 
 
 class SearchService:
@@ -64,18 +49,41 @@ class SearchService:
             await conn.close()
 
     @classmethod
-    async def search_by_keyword(cls, keyword: str, limit: int = 5) -> KeywordSearchResponse:
+    async def search_by_keyword(
+        cls,
+        keyword: str,
+        limit: int = 5,
+        table_name: str = "documents",
+    ) -> KeywordSearchResponse:
         """Perform PostgreSQL full-text search (plainto_tsquery + ts_rank) on Neon."""
+        if table_name not in ALLOWED_TABLES:
+            raise ValueError(f"Invalid table name: {table_name}")
         cleaned = keyword.strip()
         if not cleaned:
             raise ValueError("keyword must be a non-empty string")
         if limit <= 0 or limit > MAX_SEARCH_LIMIT:
             raise ValueError(f"Search limit must be between 1 and {MAX_SEARCH_LIMIT}.")
 
+        sql = f"""
+            SELECT
+                id,
+                content,
+                metadata,
+                ts_rank(
+                    to_tsvector('english', content || ' ' || COALESCE(metadata::text, '')),
+                    plainto_tsquery('english', %(query)s)
+                ) AS rank
+            FROM {table_name}
+            WHERE to_tsvector('english', content || ' ' || COALESCE(metadata::text, ''))
+                  @@ plainto_tsquery('english', %(query)s)
+            ORDER BY rank DESC
+            LIMIT %(limit)s
+        """
+
         start = time.perf_counter()
         try:
             async with cls._connect() as conn, conn.cursor() as cur:
-                await cur.execute(_TSQUERY_SEARCH_SQL, {"query": cleaned, "limit": limit})
+                await cur.execute(sql, {"query": cleaned, "limit": limit})
                 rows = await cur.fetchall()
         except DocumentStoreException:
             raise

@@ -39,7 +39,7 @@ async def search_documents(
     ),
 ) -> KeywordSearchResponse:
     try:
-        return await SearchService.search_by_keyword(keyword, limit=limit)
+        return await SearchService.search_by_keyword(keyword, limit=limit, table_name="book_documents")
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
@@ -67,6 +67,7 @@ async def semantic_search(request: SemanticSearchRequest) -> SemanticSearchRespo
             query=request.query,
             limit=request.limit,
             metadata_filters=request.metadata_filters,
+            table_name="book_documents",
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
