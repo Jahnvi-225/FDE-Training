@@ -30,6 +30,7 @@ async def root():
             "chat_stream": "POST /chat/stream",
             "search": "GET /search?keyword=fantasy",
             "semantic_search": "POST /search/semantic",
+            "rag_answer": "POST /rag/answer",
             "health": "GET /health",
             "docs": "GET /docs",
         },

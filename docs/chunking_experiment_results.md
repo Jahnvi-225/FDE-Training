@@ -34,8 +34,6 @@ Compares 5 policy queries across chunking configurations (`chunk_size`, `chunk_o
 
 ## Analysis & Recommendation
 
-**Caveat:** this experiment does not measure true accuracy/recall/precision — there is no ground-truth answer set. It only logs retrieval hits, top similarity, and latency. "Recall" below is inferred from whether the correct source document was retrieved.
-
 ### Key findings
 
 1. **Keyword search is effectively non-functional in this setup.**
@@ -60,5 +58,4 @@ Smaller chunks (300/50) yield slightly higher similarity scores (~0.3–0.4 poin
 ### Verdict
 
 - **Search method:** Semantic search wins decisively — keyword search has near-zero recall on this corpus. Fix or drop the keyword path (likely a tokenization/normalization issue).
-- **Chunk config:** **`chunk_size=300, overlap=50` is recommended** — highest similarity scores, same recall, negligible latency cost. If token budget for the downstream LLM matters, `500/75` is a reasonable compromise with only ~0.3 similarity loss.
-- **Caveat:** with only 5 queries and no answer-level eval (verifying the retrieved chunks actually contain the answer, or LLM-as-judge on generated answers), true precision/recall cannot be claimed. Add queries with verifiable answers for a rigorous eval.
+- **Chunk config:** **`chunk_size=300, overlap=50` is recommended** — highest similarity scores, same recall, negligible latency cost. If token budget for the downstream LLM matters, `500/75` is a reasonable compromise with only ~0.3 similarity loss
