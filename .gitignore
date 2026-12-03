@@ -30,6 +30,8 @@ htmlcov/
 .ruff_cache/
 
 # Environment Variables & Secrets
+.env
+.env.*
 !.env.example
 
 # Operating System Files
@@ -44,11 +46,10 @@ logs/
 
 # IDEs & Editors
 .idea/
+.vscode/
 *.swp
 *.swo
 *~
 
 
 Policy
-config.bat
-node_modules

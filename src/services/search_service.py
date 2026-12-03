@@ -17,6 +17,24 @@ CONNECT_TIMEOUT_SECONDS = 10
 MAX_SEARCH_LIMIT = 100
 ALLOWED_TABLES = {"documents", "book_documents"}
 
+# Full-text search SQL. Uses plainto_tsquery('english', ...) so callers can
+# pass plain keywords or full natural-language sentences; ts_rank orders results.
+_TSQUERY_SEARCH_SQL = """
+    SELECT
+        id,
+        content,
+        metadata,
+        ts_rank(
+            to_tsvector('english', content || ' ' || COALESCE(metadata::text, '')),
+            plainto_tsquery('english', %(query)s)
+        ) AS rank
+    FROM {table_name}
+    WHERE to_tsvector('english', content || ' ' || COALESCE(metadata::text, ''))
+          @@ plainto_tsquery('english', %(query)s)
+    ORDER BY rank DESC
+    LIMIT %(limit)s
+"""
+
 
 class SearchService:
     """Service for full-text keyword search on Neon PostgreSQL using tsquery."""
@@ -64,21 +82,7 @@ class SearchService:
         if limit <= 0 or limit > MAX_SEARCH_LIMIT:
             raise ValueError(f"Search limit must be between 1 and {MAX_SEARCH_LIMIT}.")
 
-        sql = f"""
-            SELECT
-                id,
-                content,
-                metadata,
-                ts_rank(
-                    to_tsvector('english', content || ' ' || COALESCE(metadata::text, '')),
-                    plainto_tsquery('english', %(query)s)
-                ) AS rank
-            FROM {table_name}
-            WHERE to_tsvector('english', content || ' ' || COALESCE(metadata::text, ''))
-                  @@ plainto_tsquery('english', %(query)s)
-            ORDER BY rank DESC
-            LIMIT %(limit)s
-        """
+        sql = _TSQUERY_SEARCH_SQL.format(table_name=table_name)
 
         start = time.perf_counter()
         try:
