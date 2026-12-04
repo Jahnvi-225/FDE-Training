@@ -26,9 +26,8 @@ class RagCitation(BaseModel):
     source_label: str = Field(..., description="Citation label used in the answer (e.g. 'Source 1')")
     id: int = Field(..., description="Database chunk ID")
     source: str = Field(..., description="Source document filename")
-    chunk_index: int | None = Field(default=None, description="Chunk index within source document")
     score: float = Field(..., description="Combined RRF reranking score")
-    snippet: str = Field(..., description="Short preview of the cited chunk")
+    snippet: str = Field(..., description="Full PII-masked text of the cited chunk")
 
 
 class RagResponse(BaseModel):
