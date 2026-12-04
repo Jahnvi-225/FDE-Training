@@ -3,13 +3,18 @@ import logging
 import time
 from typing import Any, AsyncIterator
 
+from pgvector import Vector
+from pgvector.psycopg import register_vector_async
 import psycopg
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from src.core.config import DATABASE_URL
 from src.core.exceptions import DatabaseNotConfiguredException, DocumentStoreException
 from src.schemas.search import DocumentItem, KeywordSearchResponse
+from src.services.document_service import SemanticSearchHit
+from src.services.embedding_service import EmbeddingService
 
 logger = logging.getLogger("src.search")
 
@@ -114,3 +119,72 @@ class SearchService:
             total_results=len(matches),
             results=matches,
         )
+
+    @classmethod
+    async def semantic_search(
+        cls,
+        query: str,
+        limit: int = 5,
+        metadata_filters: dict[str, Any] | None = None,
+        table_name: str = "documents",
+        embedding_service: EmbeddingService | None = None,
+    ) -> list[SemanticSearchHit]:
+        """Return documents ordered by pgvector cosine similarity (closest first)."""
+        if table_name not in ALLOWED_TABLES:
+            raise ValueError(f"Invalid table name: {table_name}")
+        if not query or not query.strip():
+            raise ValueError("Search query must not be empty.")
+        if limit <= 0 or limit > MAX_SEARCH_LIMIT:
+            raise ValueError(f"Search limit must be between 1 and {MAX_SEARCH_LIMIT}.")
+
+        embed_svc = embedding_service or EmbeddingService()
+        embedding = await embed_svc.embed_query(query)
+        vector = Vector(embedding)
+
+        params: dict[str, Any] = {"query_embedding": vector, "limit": limit}
+        sql = f"""
+            SELECT
+                id,
+                content,
+                metadata,
+                created_at,
+                embedding <=> %(query_embedding)s AS distance,
+                1 - (embedding <=> %(query_embedding)s) AS similarity
+            FROM {table_name}
+        """
+        if metadata_filters:
+            sql += " WHERE metadata @> %(filters)s"
+            params["filters"] = Jsonb(dict(metadata_filters))
+        sql += " ORDER BY embedding <=> %(query_embedding)s LIMIT %(limit)s"
+
+        start = time.perf_counter()
+        try:
+            async with cls._connect() as conn:
+                await register_vector_async(conn)
+                async with conn.cursor() as cur:
+                    await cur.execute(sql, params)
+                    rows = await cur.fetchall()
+        except DocumentStoreException:
+            raise
+        except psycopg.Error as exc:
+            logger.error(f"[SemanticSearch Query Failed] {exc}")
+            raise DocumentStoreException(f"Failed to search documents: {exc}") from exc
+
+        hits = [
+            SemanticSearchHit(
+                id=int(row["id"]),
+                content=row["content"],
+                metadata=row["metadata"] or {},
+                created_at=row["created_at"],
+                distance=float(row["distance"]),
+                similarity=float(row["similarity"]),
+            )
+            for row in rows
+        ]
+
+        latency_ms = (time.perf_counter() - start) * 1000
+        logger.info(
+            f"[Semantic Search] QueryLen: {len(query)} | Hits: {len(hits)} | "
+            f"Filtered: {bool(metadata_filters)} | Latency: {latency_ms:.1f}ms"
+        )
+        return hits

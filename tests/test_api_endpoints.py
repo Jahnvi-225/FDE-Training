@@ -147,8 +147,8 @@ async def test_search_endpoint_missing_keyword_returns_422(async_client):
 
 @pytest.mark.asyncio
 async def test_semantic_search_endpoint_success(async_client):
-    from src.routes.endpoints.search import document_service
     from src.services.document_service import SemanticSearchHit
+    from src.services.search_service import SearchService
 
     fake_hits = [
         SemanticSearchHit(
@@ -161,7 +161,7 @@ async def test_semantic_search_endpoint_success(async_client):
         )
     ]
 
-    with patch.object(document_service, "semantic_search", new=AsyncMock(return_value=fake_hits)):
+    with patch.object(SearchService, "semantic_search", new=AsyncMock(return_value=fake_hits)):
         r = await async_client.post(
             "/search/semantic",
             json={"query": "dragons and magic", "limit": 5},

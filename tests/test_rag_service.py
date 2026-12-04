@@ -43,12 +43,11 @@ def test_rerank_hybrid_deduplicates_and_orders():
 
 @pytest.mark.asyncio
 async def test_rag_answer_no_results_returns_idk():
-    mock_doc_svc = MagicMock()
-    mock_doc_svc.semantic_search = AsyncMock(return_value=[])
     kw_empty = KeywordSearchResponse(keyword="unknown", total_results=0, results=[])
 
-    svc = RagService(document_service=mock_doc_svc)
-    with patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_empty)):
+    svc = RagService()
+    with patch("src.services.rag_service.SearchService.semantic_search", new=AsyncMock(return_value=[])), \
+         patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_empty)):
         res = await svc.answer("What is the Mars policy?")
 
     assert "I don't know" in res.answer
@@ -57,21 +56,19 @@ async def test_rag_answer_no_results_returns_idk():
 
 @pytest.mark.asyncio
 async def test_rag_answer_grounded_with_citations():
-    mock_doc_svc = MagicMock()
-    mock_doc_svc.semantic_search = AsyncMock(
-        return_value=[
-            SemanticSearchHit(
-                id=6,
-                content="Employees are entitled to 15 days of paid leave per year.",
-                metadata={"source": "leave_of_absence.pdf", "chunk_index": 0},
-                similarity=0.88,
-            )
-        ]
-    )
+    sem_hits = [
+        SemanticSearchHit(
+            id=6,
+            content="Employees are entitled to 15 days of paid leave per year.",
+            metadata={"source": "leave_of_absence.pdf", "chunk_index": 0},
+            similarity=0.88,
+        )
+    ]
     kw_resp = KeywordSearchResponse(keyword="paid leave", total_results=0, results=[])
 
-    svc = RagService(document_service=mock_doc_svc)
-    with patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_resp)), \
+    svc = RagService()
+    with patch("src.services.rag_service.SearchService.semantic_search", new=AsyncMock(return_value=sem_hits)), \
+         patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_resp)), \
          patch("src.services.rag_service.LLMService._call_groq", new=AsyncMock(return_value=("Employees get 15 days of paid leave [Source 1].", 100, 20))):
         res = await svc.answer("How many days of paid leave?")
 
@@ -84,17 +81,15 @@ async def test_rag_answer_grounded_with_citations():
 
 @pytest.mark.asyncio
 async def test_rag_answer_filters_only_used_citations():
-    mock_doc_svc = MagicMock()
-    mock_doc_svc.semantic_search = AsyncMock(
-        return_value=[
-            SemanticSearchHit(id=1, content="Appraisal info", metadata={"source": "Appraisal.pdf"}, similarity=0.8),
-            SemanticSearchHit(id=2, content="WFH info", metadata={"source": "work_from_home.pdf"}, similarity=0.75),
-        ]
-    )
+    sem_hits = [
+        SemanticSearchHit(id=1, content="Appraisal info", metadata={"source": "Appraisal.pdf"}, similarity=0.8),
+        SemanticSearchHit(id=2, content="WFH info", metadata={"source": "work_from_home.pdf"}, similarity=0.75),
+    ]
     kw_resp = KeywordSearchResponse(keyword="wfh", total_results=0, results=[])
 
-    svc = RagService(document_service=mock_doc_svc)
-    with patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_resp)), \
+    svc = RagService()
+    with patch("src.services.rag_service.SearchService.semantic_search", new=AsyncMock(return_value=sem_hits)), \
+         patch("src.services.rag_service.SearchService.search_by_keyword", new=AsyncMock(return_value=kw_resp)), \
          patch("src.services.rag_service.LLMService._call_groq", new=AsyncMock(return_value=("WFH requires manager approval [Source 2].", 80, 15))):
         res = await svc.answer("How is WFH approved?")
 

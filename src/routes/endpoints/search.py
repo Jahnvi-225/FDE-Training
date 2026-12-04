@@ -7,11 +7,9 @@ from src.schemas.search import (
     SemanticSearchResponse,
     SemanticSearchResult,
 )
-from src.services.document_service import DocumentService
 from src.services.search_service import SearchService
 
 router = APIRouter(tags=["Search"])
-document_service = DocumentService()
 
 
 @router.get(
@@ -63,7 +61,7 @@ async def search_documents(
 )
 async def semantic_search(request: SemanticSearchRequest) -> SemanticSearchResponse:
     try:
-        hits = await document_service.semantic_search(
+        hits = await SearchService.semantic_search(
             query=request.query,
             limit=request.limit,
             metadata_filters=request.metadata_filters,
