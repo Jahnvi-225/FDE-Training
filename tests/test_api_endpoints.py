@@ -194,7 +194,6 @@ async def test_rag_answer_endpoint_success(async_client):
                 source_label="Source 1",
                 id=6,
                 source="leave_of_absence.pdf",
-                chunk_index=0,
                 score=0.016393,
                 snippet="Employees are entitled to 15 days...",
             )

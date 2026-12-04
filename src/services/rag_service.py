@@ -151,9 +151,8 @@ class RagService:
                 source_label=f"Source {idx}",
                 id=ch["id"],
                 source=source,
-                chunk_index=chunk_idx,
                 score=round(ch["rrf_score"], 6),
-                snippet=safe_content[:160].replace("\n", " "),
+                snippet=safe_content,
             )
 
         user_prompt = (
