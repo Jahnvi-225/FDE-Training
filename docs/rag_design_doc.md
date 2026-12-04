@@ -2,7 +2,6 @@
 
 **Project:** FDE Training — Multi-Provider LLM & Semantic Search API  
 **Endpoint:** `POST /rag/answer`  
-**Status:** Implemented & Verified  
 
 ---
 
